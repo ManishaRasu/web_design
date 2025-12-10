@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Event Management App</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .mode-toggle {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        .mode-btn {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 25px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 600;
+        }
+
+        .mode-btn.active {
+            background: white;
+            color: #667eea;
+            transform: scale(1.05);
+        }
+
+        .mode-btn:not(.active) {
+            background: rgba(255, 255, 255, 0.3);
+            color: white;
+        }
+
+        .admin-panel, .user-panel, .email-panel {
+            display: none;
+        }
+
+        .admin-panel.active, .user-panel.active, .email-panel.active {
+            display: block;
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .card h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 600;
+        }
+
+        .form-group input, .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus, .form-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        .btn {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 600;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-danger {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #c0392b;
+        }
+
+        .btn-success {
+            background: #27ae60;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #229954;
+        }
+
+        .events-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .event-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 15px;
+            padding: 25px;
+            color: white;
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.3s;
+        }
+
+        .event-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .event-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+            animation: pulse 3s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); opacity: 0.5; }
+            50% { transform: scale(1.1); opacity: 0.8; }
+        }
+
+        .event-card h3 {
+            font-size: 1.5em;
+            margin-bottom: 10px;
+            position: relative;
+        }
+
+        .event-card p {
+            margin-bottom: 8px;
+            opacity: 0.9;
+            position: relative;
+        }
+
+        .countdown {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 15px;
+            border-radius: 10px;
+            margin: 15px 0;
+            text-align: center;
+            position: relative;
+        }
+
+        .countdown-timer {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 10px;
+        }
+
+        .countdown-item {
+            text-align: center;
+        }
+
+        .countdown-value {
+            font-size: 2em;
+            font-weight: bold;
+            display: block;
+        }
+
+        .countdown-label {
+            font-size: 0.8em;
+            opacity: 0.8;
+        }
+
+        .event-actions {
+            margin-top: 15px;
+            display: flex;
+            gap: 10px;
+            position: relative;
+        }
+
+        .event-actions button {
+            flex: 1;
+        }
+
+        .registered-badge {
+            background: #27ae60;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            display: inline-block;
+            margin-top: 10px;
+        }
+
+        .registration-form {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 15px;
+            position: relative;
+        }
+
+        .registration-form input {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 10px;
+            border: none;
+            border-radius: 5px;
+        }
+
+        .no-events {
+            text-align: center;
+            color: white;
+            font-size: 1.2em;
+            padding: 40px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+        }
+
+        .admin-badge {
+            background: #f39c12;
+            color: white;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 0.8em;
+            margin-left: 10px;
+        }
+
+        .email-inbox {
+            max-height: 600px;
+            overflow-y: auto;
+        }
+
+        .email-item {
+            background: #f8f9fa;
+            border-left: 4px solid #667eea;
+            padding: 20px;
+            margin-bottom: 15px;
+            border-radius: 8px;
+            transition: all 0.3s;
+        }
+
+        .email-item:hover {
+            transform: translateX(5px);
+            box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+        }
+
+        .email-item.reminder {
+            border-left-color: #f39c12;
+        }
+
+        .email-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #dee2e6;
+        }
+
+        .email-to {
+            font-weight: 600;
+            color: #667eea;
+        }
+
+        .email-time {
+            color: #6c757d;
+            font-size: 0.9em;
+        }
+
+        .email-subject {
+            font-size: 1.1em;
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        .email-body {
+            color: #495057;
+            line-height: 1.6;
+        }
+
+        .email-type {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 0.85em;
+            font-weight: 600;
+            margin-top: 10px;
+        }
+
+        .email-type.confirmation {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .email-type.reminder {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .notification-badge {
+            background: #e74c3c;
+            color: white;
+            border-radius: 50%;
+            padding: 2px 8px;
+            font-size: 0.8em;
+            margin-left: 5px;
+            animation: bounce 2s infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 2.5em;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎉 Event Management System</h1>
+            <p>Create events, register users, and send automated emails</p>
+        </div>
+
+        <div class="mode-toggle">
+            <button class="mode-btn active" onclick="switchMode('admin')">Admin Panel</button>
+            <button class="mode-btn" onclick="switchMode('user')">User View</button>
+            <button class="mode-btn" onclick="switchMode('email')">
+                📧 Email Inbox
+                <span class="notification-badge" id="emailBadge" style="display:none;">0</span>
+            </button>
+        </div>
+
+        <!-- Admin Panel -->
+        <div class="admin-panel active">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-value" id="totalEvents">0</div>
+                    <div class="stat-label">Total Events</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="totalRegistrations">0</div>
+                    <div class="stat-label">Total Registrations</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="totalEmails">0</div>
+                    <div class="stat-label">Emails Sent</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Create New Event <span class="admin-badge">ADMIN</span></h2>
+                <form id="eventForm">
+                    <div class="form-group">
+                        <label for="eventName">Event Name</label>
+                        <input type="text" id="eventName" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="eventDescription">Description</label>
+                        <textarea id="eventDescription" required></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="eventDate">Event Date & Time</label>
+                        <input type="datetime-local" id="eventDate" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="eventLocation">Location</label>
+                        <input type="text" id="eventLocation" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Create Event</button>
+                </form>
+            </div>
+
+            <div class="card">
+                <h2>Manage Events</h2>
+                <div id="adminEventsList" class="events-grid"></div>
+            </div>
+        </div>
+
+        <!-- User Panel -->
+        <div class="user-panel">
+            <div class="card">
+                <h2>Upcoming Events</h2>
+                <div id="userEventsList" class="events-grid"></div>
+            </div>
+        </div>
+
+        <!-- Email Panel -->
+        <div class="email-panel">
+            <div class="card">
+                <h2>📧 Email Inbox - Simulated Emails</h2>
+                <p style="color: #6c757d; margin-bottom: 20px;">
+                    This is a demonstration of emails that would be sent. In production, these would be actual emails sent to users.
+                </p>
+                <div id="emailInbox" class="email-inbox"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let events = [];
+        let registrations = {};
+        let emails = [];
+        let remindersSent = {};
+
+        function switchMode(mode) {
+            document.querySelectorAll('.mode-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.closest('.mode-btn').classList.add('active');
+           
+            document.querySelector('.admin-panel').classList.remove('active');
+            document.querySelector('.user-panel').classList.remove('active');
+            document.querySelector('.email-panel').classList.remove('active');
+           
+            if (mode === 'admin') {
+                document.querySelector('.admin-panel').classList.add('active');
+                updateStats();
+                renderAdminEvents();
+            } else if (mode === 'user') {
+                document.querySelector('.user-panel').classList.add('active');
+                renderUserEvents();
+            } else if (mode === 'email') {
+                document.querySelector('.email-panel').classList.add('active');
+                renderEmailInbox();
+            }
+        }
+
+        function updateStats() {
+            document.getElementById('totalEvents').textContent = events.length;
+            let totalRegs = 0;
+            Object.values(registrations).forEach(regs => totalRegs += regs.length);
+            document.getElementById('totalRegistrations').textContent = totalRegs;
+            document.getElementById('totalEmails').textContent = emails.length;
+        }
+
+        function updateEmailBadge() {
+            const badge = document.getElementById('emailBadge');
+            if (emails.length > 0) {
+                badge.textContent = emails.length;
+                badge.style.display = 'inline-block';
+            } else {
+                badge.style.display = 'none';
+            }
+        }
+
+        function sendEmail(to, subject, body, type = 'confirmation') {
+            const email = {
+                id: Date.now() + Math.random(),
+                to: to,
+                subject: subject,
+                body: body,
+                type: type,
+                timestamp: new Date().toLocaleString()
+            };
+           
+            emails.push(email);
+            updateEmailBadge();
+            console.log(`📧 Email Sent to ${to}: ${subject}`);
+           
+            return email;
+        }
+
+        function sendConfirmationEmail(eventName, eventDate, eventLocation, userName, userEmail) {
+            const subject = `✅ Registration Confirmed: ${eventName}`;
+            const body = `
+Dear ${userName},
+
+Thank you for registering for "${eventName}"!
+
+📅 Event Details:
+- Event: ${eventName}
+- Date & Time: ${new Date(eventDate).toLocaleString()}
+- Location: ${eventLocation}
+
+You will receive a reminder email 1 hour before the event starts.
+
+We look forward to seeing you there!
+
+Best regards,
+Event Management Team
+            `;
+           
+            return sendEmail(userEmail, subject, body, 'confirmation');
+        }
+
+        function sendReminderEmail(eventName, eventDate, eventLocation, userName, userEmail) {
+            const subject = `⏰ Reminder: ${eventName} starts in 1 hour!`;
+            const body = `
+Dear ${userName},
+
+This is a friendly reminder that "${eventName}" is starting in 1 hour!
+
+📅 Event Details:
+- Event: ${eventName}
+- Date & Time: ${new Date(eventDate).toLocaleString()}
+- Location: ${eventLocation}
+
+Please make sure to arrive on time. We're excited to see you!
+
+Best regards,
+Event Management Team
+            `;
+           
+            return sendEmail(userEmail, subject, body, 'reminder');
+        }
+
+        function checkEventReminders() {
+            const now = new Date().getTime();
+           
+            events.forEach(event => {
+                const eventTime = new Date(event.date).getTime();
+                const oneHourBefore = eventTime - (60 * 60 * 1000);
+                const timeDiff = oneHourBefore - now;
+               
+                if (timeDiff <= 0 && timeDiff > -60000 && !remindersSent[event.id]) {
+                    if (registrations[event.id] && registrations[event.id].length > 0) {
+                        registrations[event.id].forEach(reg => {
+                            sendReminderEmail(event.name, event.date, event.location, reg.name, reg.email);
+                        });
+                       
+                        remindersSent[event.id] = true;
+                        alert(`⏰ Reminder emails sent for "${event.name}"! Check the Email Inbox.`);
+                    }
+                }
+            });
+        }
+
+        function removeExpiredEvents() {
+            const now = new Date().getTime();
+            const initialLength = events.length;
+           
+            events = events.filter(event => {
+                const eventTime = new Date(event.date).getTime();
+                return eventTime > now;
+            });
+           
+            if (events.length < initialLength) {
+                updateStats();
+                renderAdminEvents();
+                renderUserEvents();
+            }
+        }
+
+        document.getElementById('eventForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+           
+            const event = {
+                id: Date.now(),
+                name: document.getElementById('eventName').value,
+                description: document.getElementById('eventDescription').value,
+                date: document.getElementById('eventDate').value,
+                location: document.getElementById('eventLocation').value
+            };
+           
+            events.push(event);
+            registrations[event.id] = [];
+           
+            this.reset();
+            updateStats();
+            renderAdminEvents();
+            renderUserEvents();
+           
+            alert('Event created successfully!');
+        });
+
+        function deleteEvent(id) {
+            if (confirm('Are you sure you want to delete this event?')) {
+                events = events.filter(e => e.id !== id);
+                delete registrations[id];
+                updateStats();
+                renderAdminEvents();
+                renderUserEvents();
+            }
+        }
+
+        function formatCountdown(eventDate) {
+            const now = new Date().getTime();
+            const eventTime = new Date(eventDate).getTime();
+            const distance = eventTime - now;
+
+            if (distance < 0) {
+                return '<div style="color: #f39c12; font-weight: bold;">Event has started/ended</div>';
+            }
+
+            const days = Math.floor(distance / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+            const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+
+            return `
+                <div class="countdown-timer">
+                    <div class="countdown-item">
+                        <span class="countdown-value">${days}</span>
+                        <span class="countdown-label">Days</span>
+                    </div>
+                    <div class="countdown-item">
+                        <span class="countdown-value">${hours}</span>
+                        <span class="countdown-label">Hours</span>
+                    </div>
+                    <div class="countdown-item">
+                        <span class="countdown-value">${minutes}</span>
+                        <span class="countdown-label">Minutes</span>
+                    </div>
+                    <div class="countdown-item">
+                        <span class="countdown-value">${seconds}</span>
+                        <span class="countdown-label">Seconds</span>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderAdminEvents() {
+            const container = document.getElementById('adminEventsList');
+           
+            if (events.length === 0) {
+                container.innerHTML = '<div class="no-events">No events created yet. Create your first event above!</div>';
+                return;
+            }
+
+            container.innerHTML = events.map(event => `
+                <div class="event-card">
+                    <h3>${event.name}</h3>
+                    <p><strong>📝 Description:</strong> ${event.description}</p>
+                    <p><strong>📅 Date:</strong> ${new Date(event.date).toLocaleString()}</p>
+                    <p><strong>📍 Location:</strong> ${event.location}</p>
+                    <p><strong>👥 Registrations:</strong> ${registrations[event.id]?.length || 0}</p>
+                   
+                    <div class="countdown" id="countdown-admin-${event.id}">
+                        <strong>⏰ Time Remaining:</strong>
+                        ${formatCountdown(event.date)}
+                    </div>
+                   
+                    <div class="event-actions">
+                        <button class="btn btn-danger" onclick="deleteEvent(${event.id})">Delete</button>
+                    </div>
+                </div>
+            `).join('');
+
+            updateCountdowns();
+        }
+
+        function renderUserEvents() {
+            const container = document.getElementById('userEventsList');
+           
+            if (events.length === 0) {
+                container.innerHTML = '<div class="no-events">No upcoming events at the moment. Check back later!</div>';
+                return;
+            }
+
+            container.innerHTML = events.map(event => {
+                const userEmail = localStorage.getItem(`event-${event.id}`);
+                const isRegistered = userEmail !== null;
+
+                return `
+                    <div class="event-card">
+                        <h3>${event.name}</h3>
+                        <p><strong>📝 Description:</strong> ${event.description}</p>
+                        <p><strong>📅 Date:</strong> ${new Date(event.date).toLocaleString()}</p>
+                        <p><strong>📍 Location:</strong> ${event.location}</p>
+                       
+                        <div class="countdown" id="countdown-user-${event.id}">
+                            <strong>⏰ Time Remaining:</strong>
+                            ${formatCountdown(event.date)}
+                        </div>
+                       
+                        ${isRegistered ? `
+                            <div class="registered-badge">✓ Registered as ${userEmail}</div>
+                        ` : `
+                            <div class="registration-form" id="regForm-${event.id}">
+                                <input type="text" placeholder="Your Name" id="name-${event.id}" required>
+                                <input type="email" placeholder="Your Email" id="email-${event.id}" required>
+                                <button class="btn btn-success" onclick="registerForEvent(${event.id})">Register Now</button>
+                            </div>
+                        `}
+                    </div>
+                `;
+            }).join('');
+
+            updateCountdowns();
+        }
+
+        function registerForEvent(eventId) {
+            const name = document.getElementById(`name-${eventId}`).value;
+            const email = document.getElementById(`email-${eventId}`).value;
+
+            if (!name || !email) {
+                alert('Please fill in all fields');
+                return;
+            }
+
+            if (!registrations[eventId]) {
+                registrations[eventId] = [];
+            }
+
+            const event = events.find(e => e.id === eventId);
+           
+            registrations[eventId].push({ name, email });
+            localStorage.setItem(`event-${eventId}`, email);
+
+            sendConfirmationEmail(event.name, event.date, event.location, name, email);
+
+            alert(`✅ Successfully registered for the event!\n\n📧 Confirmation email sent to ${email}\n\nCheck the Email Inbox to view the confirmation.`);
+           
+            updateStats();
+            renderUserEvents();
+            renderAdminEvents();
+        }
+
+        function renderEmailInbox() {
+            const container = document.getElementById('emailInbox');
+           
+            if (emails.length === 0) {
+                container.innerHTML = '<div class="no-events">No emails sent yet. Register for an event to see confirmation emails!</div>';
+                return;
+            }
+
+            container.innerHTML = emails.slice().reverse().map(email => `
+                <div class="email-item ${email.type}">
+                    <div class="email-header">
+                        <div class="email-to">📧 To: ${email.to}</div>
+                        <div class="email-time">${email.timestamp}</div>
+                    </div>
+                    <div class="email-subject">${email.subject}</div>
+                    <div class="email-body">${email.body.replace(/\n/g, '<br>')}</div>
+                    <span class="email-type ${email.type}">
+                        ${email.type === 'confirmation' ? '✅ Confirmation' : '⏰ Reminder'}
+                    </span>
+                </div>
+            `).join('');
+        }
+
+        function updateCountdowns() {
+            events.forEach(event => {
+                const adminElement = document.getElementById(`countdown-admin-${event.id}`);
+                const userElement = document.getElementById(`countdown-user-${event.id}`);
+               
+                if (adminElement) {
+                    const timer = adminElement.querySelector('.countdown-timer');
+                    if (timer) {
+                        timer.outerHTML = formatCountdown(event.date);
+                    }
+                }
+               
+                if (userElement) {
+                    const timer = userElement.querySelector('.countdown-timer');
+                    if (timer) {
+                        timer.outerHTML = formatCountdown(event.date);
+                    }
+                }
+            });
+        }
+
+        setInterval(() => {
+            updateCountdowns();
+            checkEventReminders();
+            removeExpiredEvents();
+        }, 1000);
+
+        updateStats();
+        renderAdminEvents();
+        renderUserEvents();
+    </script>
+</body>
+</html>
